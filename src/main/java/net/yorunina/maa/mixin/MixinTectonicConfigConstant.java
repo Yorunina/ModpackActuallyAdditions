@@ -38,6 +38,7 @@ public abstract class MixinTectonicConfigConstant {
 
     @Inject(method = "create", at = @At("RETURN"))
     private static void maa$captureTarget(String key, CallbackInfoReturnable<Object> cir) {
+        // ConfigConstant 本身只保存数值；在这里把 Tectonic 的配置键转换成内圈目标值。
         double target = OriginTerrainBias.innerValue(key);
         if (Double.isNaN(target)) {
             return;
@@ -57,6 +58,7 @@ public abstract class MixinTectonicConfigConstant {
         if (target == null) {
             return;
         }
+        // mapAll 是 Tectonic 把配置常量折叠成最终叶子节点的时机。
         cir.setReturnValue(visitor.apply(new DistanceAwareConstant(value(), target)));
     }
 }

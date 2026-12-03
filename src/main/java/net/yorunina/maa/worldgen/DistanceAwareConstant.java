@@ -30,6 +30,7 @@ public final class DistanceAwareConstant implements DensityFunction {
 
     @Override
     public void fillArray(double[] array, ContextProvider provider) {
+        // 结果依赖每个采样点的 X/Z，不能像普通常量一样用 Arrays.fill。
         provider.fillAllDirectly(array, this);
     }
 
@@ -51,6 +52,7 @@ public final class DistanceAwareConstant implements DensityFunction {
 
     @Override
     public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+        // 只在 Tectonic 的 mapAll 阶段存在，不会进入世界生成数据或存档。
         return null;
     }
 

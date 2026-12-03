@@ -15,6 +15,7 @@ public final class OriginTerrainBias {
     /** 衰减终点：此距离之外完全回到预设值。 */
     private static final int FADE_RADIUS = 2500;
 
+    /** 值噪声的网格间距；只用于把过渡边界打散，不改变内外圈半径。 */
     private static final double EDGE_NOISE_FREQUENCY = 1.0D / 128.0D;
 
     /** 边界抖动幅度，占内圈半径的 8%，不会撕裂地形。 */
@@ -27,8 +28,10 @@ public final class OriginTerrainBias {
      */
     private static final double INNER_OCEAN_OFFSET = -0.10D;
 
+    /** Tectonic vertical_scale 的内圈值，降低垂直起伏。 */
     private static final double INNER_VERTICAL_SCALE = 0.35D;
 
+    /** Tectonic flat_terrain_skew 的内圈值，提高平缓地形的权重。 */
     private static final double INNER_FLAT_TERRAIN_SKEW = 0.8D;
 
     private OriginTerrainBias() {
@@ -64,6 +67,7 @@ public final class OriginTerrainBias {
         if (distance >= FADE_RADIUS) {
             return 0.0D;
         }
+        // smoothstep 让过渡两端的一阶变化率为 0，避免形成环状断崖。
         double t = (distance - INNER_RADIUS) / (double) (FADE_RADIUS - INNER_RADIUS);
         t = t * t * (3.0D - 2.0D * t);
         return 1.0D - t;
