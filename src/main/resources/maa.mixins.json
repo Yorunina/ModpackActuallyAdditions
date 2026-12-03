@@ -56,6 +56,7 @@
     "MixinSkinLibrary",
     "MixinStageBarrierBlockEntity",
     "MixinTeamData",
+    "MixinTectonicConfigConstant",
     "MixinTectonicConfigHandler",
     "MixinTeleportFromMapPacket",
     "MixinThemeLoader",
