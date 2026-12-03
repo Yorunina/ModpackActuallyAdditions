@@ -1,20 +1,15 @@
 package net.yorunina.maa.worldgen;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
- * 以世界出生点为圆心的地形门控。
+ * 以原点为圆心的地形偏置。
  *
  * <p>内圈把 Tectonic 的大陆性、地形高度与平坦度推向"纯陆地且平缓"，之后随距离平滑衰减回
  * {@code tectonic.json} 里的预设值。边界叠了一层值噪声，避免出现正圆的接缝。
  */
-public final class SpawnZone {
-    /** 内圈半径：此范围内完全使用门控值。 */
+public final class OriginTerrainBias {
+    /** 内圈半径：此范围内完全使用偏置值。 */
     private static final int INNER_RADIUS = 1000;
 
     /** 衰减终点：此距离之外完全回到预设值。 */
@@ -22,7 +17,7 @@ public final class SpawnZone {
 
     private static final double EDGE_NOISE_FREQUENCY = 1.0D / 128.0D;
 
-    /** 边界抖动幅度，相对内圈半径只有 8%，不会撕裂地形。 */
+    /** 边界抖动幅度，占内圈半径的 8%，不会撕裂地形。 */
     private static final double EDGE_NOISE_AMPLITUDE = 80.0D;
 
     /**
@@ -36,51 +31,33 @@ public final class SpawnZone {
 
     private static final double INNER_FLAT_TERRAIN_SKEW = 0.8D;
 
-    private static volatile BlockPos spawn;
-
-    private SpawnZone() {
+    private OriginTerrainBias() {
     }
 
-    /** 只有这三个键会被替换成距离函数，其余常量保持 Tectonic 原样。 */
-    public static boolean isGated(String knob) {
-        return switch (knob) {
-            case "ocean_offset", "vertical_scale", "flat_terrain_skew" -> true;
-            default -> false;
-        };
-    }
-
-    public static double compute(String knob, double original, int x, int z) {
-        double weight = weight(x, z);
-        if (weight <= 0.0D) {
-            return original;
-        }
-        return original + (innerValue(knob, original) - original) * weight;
-    }
-
-    /** 门控值与原始值构成区间的下界，供密度函数的 minValue 使用。 */
-    public static double minValue(String knob, double original) {
-        return Math.min(original, innerValue(knob, original));
-    }
-
-    public static double maxValue(String knob, double original) {
-        return Math.max(original, innerValue(knob, original));
-    }
-
-    private static double innerValue(String knob, double original) {
+    /**
+     * 内圈应取的值。不适用的键返回 {@link Double#NaN}；真实取值不会是 NaN，因此可以直接当哨兵。
+     */
+    public static double innerValue(String knob) {
         return switch (knob) {
             case "ocean_offset" -> INNER_OCEAN_OFFSET;
             case "vertical_scale" -> INNER_VERTICAL_SCALE;
             case "flat_terrain_skew" -> INNER_FLAT_TERRAIN_SKEW;
-            default -> original;
+            default -> Double.NaN;
         };
     }
 
-    private static double weight(int x, int z) {
-        BlockPos origin = spawn();
-        double dx = x - origin.getX();
-        double dz = z - origin.getZ();
-        double distance = Math.sqrt(dx * dx + dz * dz) + edgeNoise(x, z);
+    /** 原点附近的偏置权重：1 表示完全使用内圈值，0 表示完全是预设值。 */
+    public static double weight(int x, int z) {
+        double distance = Math.sqrt((double) x * x + (double) z * z);
+        // 远离过渡带时不必采样边界噪声，省掉大部分世界的 8 次哈希。
+        if (distance <= INNER_RADIUS - EDGE_NOISE_AMPLITUDE) {
+            return 1.0D;
+        }
+        if (distance >= FADE_RADIUS + EDGE_NOISE_AMPLITUDE) {
+            return 0.0D;
+        }
 
+        distance += edgeNoise(x, z);
         if (distance <= INNER_RADIUS) {
             return 1.0D;
         }
@@ -90,24 +67,6 @@ public final class SpawnZone {
         double t = (distance - INNER_RADIUS) / (double) (FADE_RADIUS - INNER_RADIUS);
         t = t * t * (3.0D - 2.0D * t);
         return 1.0D - t;
-    }
-
-    private static BlockPos spawn() {
-        BlockPos cached = spawn;
-        if (cached != null) {
-            return cached;
-        }
-        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) {
-            return BlockPos.ZERO;
-        }
-        ServerLevel overworld = server.getLevel(Level.OVERWORLD);
-        if (overworld == null) {
-            return BlockPos.ZERO;
-        }
-        BlockPos resolved = overworld.getSharedSpawnPos();
-        spawn = resolved;
-        return resolved;
     }
 
     private static double edgeNoise(int x, int z) {

@@ -8,19 +8,24 @@ import net.minecraft.world.level.levelgen.DensityFunction;
  *
  * <p>只存在于运行时：Tectonic 在 {@code mapAll} 阶段把常量折叠成叶子节点，这里在同一个阶段
  * 换成自己。因此不参与任何序列化，{@link #codec()} 没有对应的类型。
+ * <p>两端取值在构造时就已解析，采样路径只剩一次插值。
  */
 public final class DistanceAwareConstant implements DensityFunction {
-    private final String knob;
     private final double originalValue;
+    private final double innerValue;
 
-    public DistanceAwareConstant(String knob, double originalValue) {
-        this.knob = knob;
+    public DistanceAwareConstant(double originalValue, double innerValue) {
         this.originalValue = originalValue;
+        this.innerValue = innerValue;
     }
 
     @Override
     public double compute(FunctionContext context) {
-        return SpawnZone.compute(knob, originalValue, context.blockX(), context.blockZ());
+        double weight = OriginTerrainBias.weight(context.blockX(), context.blockZ());
+        if (weight <= 0.0D) {
+            return originalValue;
+        }
+        return originalValue + (innerValue - originalValue) * weight;
     }
 
     @Override
@@ -30,12 +35,12 @@ public final class DistanceAwareConstant implements DensityFunction {
 
     @Override
     public double minValue() {
-        return SpawnZone.minValue(knob, originalValue);
+        return Math.min(originalValue, innerValue);
     }
 
     @Override
     public double maxValue() {
-        return SpawnZone.maxValue(knob, originalValue);
+        return Math.max(originalValue, innerValue);
     }
 
     /** 叶子节点：必须返回自身，否则 visitor 会回调本方法形成无限递归。 */
@@ -51,6 +56,6 @@ public final class DistanceAwareConstant implements DensityFunction {
 
     @Override
     public String toString() {
-        return "maa:spawn_zone(" + knob + "=" + originalValue + ")";
+        return "maa:origin_terrain(" + originalValue + "->" + innerValue + ")";
     }
 }
