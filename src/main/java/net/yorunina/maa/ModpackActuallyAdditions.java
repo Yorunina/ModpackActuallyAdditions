@@ -18,6 +18,7 @@ import net.yorunina.maa.registry.MAAAttributes;
 import net.yorunina.maa.registry.MAAFeatures;
 import net.yorunina.maa.registry.MAAGameRules;
 import net.yorunina.maa.registry.MAAMenus;
+import net.yorunina.maa.registry.MAAEntities;
 import net.yorunina.maa.rewards.AARewardTypes;
 import net.yorunina.maa.tasks.TasksRegistry;
 import org.slf4j.Logger;
@@ -50,6 +51,7 @@ public class ModpackActuallyAdditions {
         MAAAttributes.ATTRIBUTES.register(modEventBus);
         MAAFeatures.FEATURES.register(modEventBus);
         MAAMenus.MENUS.register(modEventBus);
+        MAAEntities.ENTITY_TYPES.register(modEventBus);
     }
 
     private void commonInit(FMLCommonSetupEvent event) {

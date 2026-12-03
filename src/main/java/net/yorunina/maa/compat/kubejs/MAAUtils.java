@@ -49,6 +49,7 @@ import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.yorunina.maa.entity.GroundToolEntity;
 import net.yorunina.maa.glow.MAAGlow;
 import net.yorunina.maa.mixin.accessor.DrinkBlockItemAccessor;
 import net.yorunina.maa.networks.SyncEternalWinterMessage;
@@ -318,6 +319,53 @@ public class MAAUtils {
 
     public Entity getEntityByUUID(ServerLevel level, UUID uuid){
         return level.getEntities().get(uuid);
+    }
+
+    /**
+     * 在指定支撑方块上创建一个保存 Tetra 工具的地面实体。
+     *
+     * @param level 服务端维度
+     * @param stack 单件 Tetra 模块化工具；方法不会修改这个 ItemStack
+     * @param supportPos 实体下方的支撑方块
+     * @param yaw 工具的水平旋转角度
+     * @param pitch 工具绕 X 轴的倾角
+     * @param roll 工具绕 Z 轴的翻转角
+     * @return 创建成功的实体；参数无效或支撑不稳时返回 null
+     */
+    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos, float yaw) {
+        return spawnGroundTool(level, stack, supportPos, yaw, 8.0F, 0.0F);
+    }
+
+    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos,
+                                             float yaw, float pitch, float roll) {
+        return GroundToolEntity.spawn(level, stack, supportPos, yaw, pitch, roll);
+    }
+
+    /**
+     * 在指定支撑方块上创建一个保存 Tetra 工具的地面实体，默认朝向为 0 度。
+     */
+    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos) {
+        return spawnGroundTool(level, stack, supportPos, 0.0F);
+    }
+
+    /**
+     * 在指定坐标对应的支撑方块上创建一个保存 Tetra 工具的地面实体。
+     * 坐标会向下取整为方块坐标，方法不会修改传入的 ItemStack。
+     */
+    public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z, float yaw) {
+        return spawnGroundToolAt(level, stack, x, y, z, yaw, 8.0F, 0.0F);
+    }
+
+    public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z,
+                                               float yaw, float pitch, float roll) {
+        return spawnGroundTool(level, stack, BlockPos.containing(x, y, z), yaw, pitch, roll);
+    }
+
+    /**
+     * 在指定坐标对应的支撑方块上创建一个保存 Tetra 工具的地面实体，默认朝向为 0 度。
+     */
+    public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z) {
+        return spawnGroundToolAt(level, stack, x, y, z, 0.0F);
     }
 
     /**
