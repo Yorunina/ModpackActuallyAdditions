@@ -1,9 +1,13 @@
 package net.yorunina.maa.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import net.yorunina.maa.compat.TetraEquipmentEffects;
+import dev.latvian.mods.kubejs.script.ScriptType;
 import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.yorunina.maa.compat.TetraEquipmentEffects;
+import net.yorunina.maa.compat.kubejs.MAAEvents;
+import net.yorunina.maa.compat.kubejs.events.DamageTypeConversionEventJS;
 import net.yorunina.maa.model.ILivingEntityNumberPos;
 import net.yorunina.maa.model.ILivingEntityWearingGold;
 import net.yorunina.maa.model.MAAEntityData;
@@ -13,10 +17,26 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(LivingEntity.class)
+// Insert the source rewrite before default-priority HEAD observers such as Bookshelf.
+@Mixin(value = LivingEntity.class, priority = 900)
 public abstract class MixinLivingEntity implements ILivingEntityWearingGold, ILivingEntityNumberPos {
+    @ModifyVariable(method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z",
+            at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private DamageSource maa$convertDamageType(DamageSource source, DamageSource originalSource, float amount) {
+        LivingEntity target = (LivingEntity) (Object) this;
+        if (amount <= 0 || target.level().isClientSide() || !MAAEvents.DAMAGE_TYPE_CONVERSION.hasListeners()
+                || target.isDeadOrDying()) {
+            return source;
+        }
+
+        DamageTypeConversionEventJS event = new DamageTypeConversionEventJS(target, source, amount);
+        MAAEvents.DAMAGE_TYPE_CONVERSION.post(ScriptType.SERVER, event);
+        return event.resolveSource();
+    }
+
     @ModifyExpressionValue(method = "isDamageSourceBlocked", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;dot(Lnet/minecraft/world/phys/Vec3;)D"))
     private double maa$fullBlockDirection(double direction) {
         return TetraEquipmentEffects.hasFullBlock(((LivingEntity) (Object) this).getUseItem()) ? -1.0D : direction;

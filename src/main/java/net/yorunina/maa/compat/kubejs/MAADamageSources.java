@@ -1,6 +1,7 @@
 package net.yorunina.maa.compat.kubejs;
 
 import dev.latvian.mods.kubejs.typings.Info;
+import dev.latvian.mods.rhino.util.HideFromJS;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -76,7 +77,8 @@ public class MAADamageSources {
                 .getHolderOrThrow(ResourceKey.create(Registries.DAMAGE_TYPE, type));
     }
 
-    private static ScriptDamageSource copy(Holder<DamageType> type, ScriptDamageSource source) {
+    @HideFromJS
+    public static ScriptDamageSource copy(Holder<DamageType> type, ScriptDamageSource source) {
         ScriptDamageSource result = new ScriptDamageSource(type, source.getDirectEntity(), source.getEntity(), source.sourcePositionRaw());
         if (source.hasCustomData()) {
             result.getCustomData().merge(source.getCustomData());

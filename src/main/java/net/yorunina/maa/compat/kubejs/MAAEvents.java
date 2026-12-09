@@ -33,4 +33,6 @@ public class MAAEvents {
             .common("lightmansTerminalVisibility", () -> LightmansTerminalVisibilityEventJS.class);
     public static EventHandler ATTRIBUTES_LIB_DODGE = MAA_GROUP
             .server("attributesLibDodge", () -> AttributesLibDodgeEventJS.class);
+    public static final EventHandler DAMAGE_TYPE_CONVERSION = MAA_GROUP
+            .server("damageTypeConversion", () -> DamageTypeConversionEventJS.class);
 }
