@@ -1,7 +1,12 @@
 package net.yorunina.maa.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import net.yorunina.maa.compat.kubejs.DamageAfterHooks;
 import net.yorunina.maa.model.IPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -9,6 +14,14 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Player.class)
 public abstract class MixinPlayer implements IPlayer {
+    @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
+    private void maa$recordPlayerDamage(Player target, float health, Operation<Void> original,
+                                        @Local(argsOnly = true) DamageSource source, @Local(ordinal = 1) float damage) {
+        float before = target.getHealth();
+        original.call(target, health);
+        DamageAfterHooks.record(target, source, damage, before, target.getHealth());
+    }
+
     @Unique
     private boolean keepInventory = false;
 

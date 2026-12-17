@@ -1,11 +1,16 @@
 package net.yorunina.maa.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.yorunina.maa.compat.TetraEquipmentEffects;
+import net.yorunina.maa.compat.kubejs.DamageAfterHooks;
 import net.yorunina.maa.compat.kubejs.MAAEvents;
 import net.yorunina.maa.compat.kubejs.events.DamageTypeConversionEventJS;
 import net.yorunina.maa.model.ILivingEntityNumberPos;
@@ -35,6 +40,19 @@ public abstract class MixinLivingEntity implements ILivingEntityWearingGold, ILi
         DamageTypeConversionEventJS event = new DamageTypeConversionEventJS(target, source, amount);
         MAAEvents.DAMAGE_TYPE_CONVERSION.post(ScriptType.SERVER, event);
         return event.resolveSource();
+    }
+
+    @WrapMethod(method = "hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z")
+    private boolean maa$damageAfter(DamageSource source, float amount, Operation<Boolean> original) {
+        return DamageAfterHooks.hurt((LivingEntity) (Object) this, source, amount, original);
+    }
+
+    @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
+    private void maa$recordDamage(LivingEntity target, float health, Operation<Void> original,
+                                  @Local(argsOnly = true) DamageSource source, @Local(ordinal = 1) float damage) {
+        float before = target.getHealth();
+        original.call(target, health);
+        DamageAfterHooks.record(target, source, damage, before, target.getHealth());
     }
 
     @ModifyExpressionValue(method = "isDamageSourceBlocked", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;dot(Lnet/minecraft/world/phys/Vec3;)D"))

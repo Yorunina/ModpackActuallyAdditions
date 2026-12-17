@@ -115,3 +115,9 @@ mandatory = false
 versionRange = "[2001.1.0,)"
 ordering = "AFTER"
 side = "BOTH"
+[[dependencies."${mod_id}"]]
+modId = "ldlib2"
+mandatory = false
+versionRange = "*"
+ordering = "AFTER"
+side = "CLIENT"

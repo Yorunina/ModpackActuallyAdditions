@@ -35,4 +35,6 @@ public class MAAEvents {
             .server("attributesLibDodge", () -> AttributesLibDodgeEventJS.class);
     public static final EventHandler DAMAGE_TYPE_CONVERSION = MAA_GROUP
             .server("damageTypeConversion", () -> DamageTypeConversionEventJS.class);
+    public static final EventHandler DAMAGE_AFTER = MAA_GROUP
+            .server("damageAfter", () -> DamageAfterEventJS.class);
 }

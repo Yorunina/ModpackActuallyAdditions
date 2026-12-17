@@ -68,6 +68,10 @@ repositories {
     flatDir {
         dir 'libs'
     }
+    flatDir {
+        dir providers.gradleProperty('ldlib2Dir').getOrElse('../Multiblocked2/libs')
+        content { includeGroup 'local.forge' }
+    }
     maven { url = "https://maven.createmod.net" } // Create, Ponder, Flywheel
     maven {
         name = "Curse maven"
@@ -158,6 +162,7 @@ dependencies {
     implementation fg.deobf("curse.maven:biomancy-492939:7417643")
     implementation fg.deobf("curse.maven:ftb-ultimine-forge-386134:7880472")
     compileOnly fg.deobf("curse.maven:lootr-361276:7263076")
+    compileOnly fg.deobf("local.forge:ldlib2-forge-${minecraft_version}:2.3.5")
 
     implementation fg.deobf("curse.maven:chestcavity-1688710:8845362")
     implementation fg.deobf("curse.maven:astages-1688761:8856131")
@@ -194,6 +199,9 @@ tasks.named('jar', Jar).configure {
 
     finalizedBy 'reobfJar'
 }
+
+// Keep the complete ForgeGradle classpath below Windows' process command length limit.
+tasks.matching { it.name in ['reobfJar', 'reobfJarJar'] }.configureEach { useArgsFile() }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
