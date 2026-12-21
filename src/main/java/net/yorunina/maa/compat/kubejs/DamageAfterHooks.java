@@ -15,8 +15,12 @@ public final class DamageAfterHooks {
         this.target = target;
     }
 
+    private static boolean hasExternalAttacker(LivingEntity target, DamageSource source) {
+        return source.getEntity() instanceof LivingEntity attacker && !attacker.equals(target);
+    }
+
     public static boolean hurt(LivingEntity target, DamageSource source, float amount, Operation<Boolean> original) {
-        if (target.level().isClientSide() || !MAAEvents.DAMAGE_AFTER.hasListeners()) {
+        if (target.level().isClientSide() || !hasExternalAttacker(target, source) || !MAAEvents.DAMAGE_AFTER.hasListeners()) {
             return original.call(source, amount);
         }
 
@@ -36,6 +40,8 @@ public final class DamageAfterHooks {
     }
 
     public static void record(LivingEntity target, DamageSource source, float amount, float before, float after) {
+        // A filtered hit can still reach setHealth inside another hit on the same target.
+        if (!hasExternalAttacker(target, source)) return;
         DamageAfterHooks hit = CURRENT.get();
         if (hit != null && hit.target == target && after < before) {
             hit.event = new DamageAfterEventJS(target, source, amount, before, after);
