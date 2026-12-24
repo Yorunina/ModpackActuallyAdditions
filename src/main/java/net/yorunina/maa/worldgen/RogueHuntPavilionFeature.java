@@ -1,10 +1,14 @@
 package net.yorunina.maa.worldgen;
 
 import com.mojang.serialization.Codec;
+import java.util.Optional;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -29,17 +33,71 @@ public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> 
     @Override
     public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
         final ChunkPos chunkPos = new ChunkPos(context.origin());
-        if (!shouldStamp(chunkPos.x, chunkPos.z)) {
-            return false;
-        }
-
         final WorldGenLevel level = context.level();
+        if (!level.getLevel().dimension().location().toString().equals("kubejs:rogue_hunt")) return false;
+        int x = chunkPos.getMinBlockX(), z = chunkPos.getMinBlockZ();
+        final HarborLayout district = HarborLayout.district(level.getSeed(), chunkPos.x, chunkPos.z);
+        shapeBed(level, x, z, district);
+        if (district != null && district.intersects(x, z)) {
+            placeTemplate(context, chunkPos, district.template(), district.x(), district.z());
+        }
+        if (HarborLayout.port(chunkPos.x, chunkPos.z)) {
+            placeTemplate(context, chunkPos, "quay/c" + chunkPos.x + "_" + chunkPos.z, x, z);
+        }
+        if (!shouldStamp(chunkPos.x, chunkPos.z)) return true;
+
         final BlockPos origin = new BlockPos(chunkPos.x * 16 + 8, PAVILION_Y, chunkPos.z * 16 + 8);
         stampFrame(level, origin);
         stampForge(level, origin);
         PlayerShellsAPI.markGateway(level, origin);
         stampLanterns(level, origin);
         return true;
+    }
+
+    private static void shapeBed(WorldGenLevel level, int left, int north, HarborLayout site) {
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        long seed = level.getSeed();
+        for (int x = left; x < left + 16; x++) {
+            for (int z = north; z < north + 16; z++) {
+                int top = SaltBed.surface(seed, x, z, site);
+                if (!level.getBlockState(pos.set(x, SaltBed.DATUM, z)).is(Blocks.SANDSTONE)) continue;
+                for (int y = SaltBed.DATUM; y > top; y--) {
+                    level.setBlock(pos.setY(y), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | 16);
+                }
+                for (int y = SaltBed.DATUM + 1; y < top; y++) {
+                    final Block rock = y < 66 ? Blocks.SANDSTONE : y < 69 ? Blocks.TERRACOTTA : Blocks.TUFF;
+                    level.setBlock(pos.setY(y), rock.defaultBlockState(), Block.UPDATE_CLIENTS | 16);
+                }
+                final Block cap = switch (SaltBed.cap(seed, x, z, top)) {
+                    case SAND -> Blocks.SANDSTONE;
+                    case SALT -> Blocks.CALCITE;
+                    case MARL -> Blocks.WHITE_TERRACOTTA;
+                    case OCHRE -> Blocks.TERRACOTTA;
+                    case LOAM -> Blocks.LIGHT_GRAY_TERRACOTTA;
+                    case SLATE -> Blocks.CYAN_TERRACOTTA;
+                    case SHALE -> Blocks.ANDESITE;
+                    case TUFF -> Blocks.TUFF;
+                    case LIME -> Blocks.DIORITE;
+                    case REEF -> Blocks.PRISMARINE;
+                };
+                if (top != SaltBed.DATUM || cap != Blocks.SANDSTONE) {
+                    level.setBlock(pos.setY(top), cap.defaultBlockState(), Block.UPDATE_CLIENTS | 16);
+                }
+            }
+        }
+    }
+
+    private static boolean placeTemplate(FeaturePlaceContext<NoneFeatureConfiguration> context, ChunkPos chunk,
+                                         String name, int x, int z) {
+        final WorldGenLevel level = context.level();
+        final ResourceLocation key = ResourceLocation.fromNamespaceAndPath("kubejs", "hunt/" + name);
+        final Optional<StructureTemplate> template = level.getLevel().getStructureManager().get(key);
+        if (template.isEmpty()) return false;
+        final BoundingBox clip = new BoundingBox(chunk.getMinBlockX(), 60, chunk.getMinBlockZ(),
+            chunk.getMaxBlockX(), 110, chunk.getMaxBlockZ());
+        final StructurePlaceSettings settings = new StructurePlaceSettings().setBoundingBox(clip).setKnownShape(true).setIgnoreEntities(true);
+        final BlockPos pos = new BlockPos(x, name.startsWith("quay/") ? 60 : 63, z);
+        return template.get().placeInWorld(level, pos, pos, settings, context.random(), Block.UPDATE_CLIENTS | 16);
     }
 
     private static boolean shouldStamp(final int chunkX, final int chunkZ) {
