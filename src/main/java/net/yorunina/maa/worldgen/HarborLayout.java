@@ -1,37 +1,57 @@
 package net.yorunina.maa.worldgen;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Random;
 
-record HarborLayout(String template, int x, int z) {
-    static boolean port(int x, int z) {
-        return x >= -2 && x <= 28 && ((z >= -3 && z <= 2) || (x >= 22 && z >= -7 && z <= 7));
-    }
+record HarborLayout(String template, int x, int z, int radius) {
+    private static final String[][] DISTRICTS = {
+        {"guild", "arsenal", "feast", "clinic", "guild", "arsenal"},
+        {"lab", "dynamo", "rose", "nursery", "clinic", "guild", "feast", "lab", "arsenal"},
+        {"factory", "nursery", "dynamo", "rose", "lab", "guild", "clinic", "arsenal", "feast", "factory"},
+        {"dock", "factory", "nursery", "dynamo", "rose", "lab", "guild", "clinic", "feast", "dock", "arsenal"}
+    };
+    private static final HarborLayout LANDING = new HarborLayout("landing", 0, 0, 40);
 
     static HarborLayout district(long seed, int chunkX, int chunkZ) {
-        int u = Math.floorDiv(chunkX, 6);
-        int v = Math.floorDiv(chunkZ, 6);
-        final Random rng = new Random(seed ^ (u * 341873128712L + v * 132897987541L));
-        int x = u * 96 + 48 + rng.nextInt(21) - 10;
-        int z = v * 96 + 48 + rng.nextInt(21) - 10;
-        double r = Math.hypot(x, z);
-        if (r < 84) return null;
-        for (int i = (x - 12) >> 4; i <= (x + 12) >> 4; i++) {
-            for (int j = (z - 12) >> 4; j <= (z + 12) >> 4; j++) {
-                if (port(i, j)) return null;
-            }
+        final int u = Math.floorDiv(chunkX + 4, 8);
+        final int v = Math.floorDiv(chunkZ + 4, 8);
+        final int ring = Math.max(Math.abs(u), Math.abs(v));
+        if (ring == 0) return LANDING;
+        final Random rng = new Random(seed ^ u * 341873128712L ^ v * 132897987541L);
+        final int x = u * 128 + rng.nextInt(17) - 8;
+        final int z = v * 128 + rng.nextInt(17) - 8;
+        if (ring <= DISTRICTS.length) {
+            final String[] deck = Arrays.copyOf(DISTRICTS[ring - 1], 8 * ring);
+            Collections.shuffle(Arrays.asList(deck), new Random(seed ^ ring * 0x9E3779B97F4A7C15L));
+            final int index;
+            if (v == -ring) index = u + ring;
+            else if (u == ring) index = 3 * ring + v;
+            else if (v == ring) index = 5 * ring - u;
+            else index = 7 * ring - v;
+            if (deck[index] != null) return new HarborLayout(deck[index], x, z, 40);
+        } else if (rng.nextInt(100) < 24) {
+            final String[] pool = DISTRICTS[DISTRICTS.length - 1];
+            return new HarborLayout(pool[rng.nextInt(pool.length)], x, z, 40);
         }
-        int roll = rng.nextInt(100);
-        String type;
-        if (r < 160) type = roll < 70 ? "shelter" : "ribs";
-        else if (r < 320) type = roll < 56 ? "garage" : roll < 80 ? "shelter" : "wreck";
-        else if (r < 640) type = roll < 50 ? "kiln" : roll < 76 ? "garage" : "wreck";
-        else type = roll < 37 ? "ribs" : roll < 60 ? "wreck" : roll < 65 ? "shelter" : null;
-        if (type == null) return null;
+        final int roll = rng.nextInt(100);
+        if (ring > DISTRICTS.length && roll >= 70) return null;
+        String type = switch (rng.nextInt(5)) {
+            case 0 -> "shelter";
+            case 1 -> "ribs";
+            case 2 -> "garage";
+            case 3 -> "wreck";
+            default -> "kiln";
+        };
         if (rng.nextBoolean()) type += "_b";
-        return new HarborLayout(type, x - 12, z - 12);
+        return new HarborLayout(type, x, z, 12);
     }
 
-    boolean intersects(int i, int j) {
-        return i + 15 >= x && i <= x + 24 && j + 15 >= z && j <= z + 24;
+    boolean intersects(int left, int north) {
+        return left + 15 >= x - radius && left <= x + radius && north + 15 >= z - radius && north <= z + radius;
+    }
+
+    String address(int blockX, int blockZ) {
+        return template + ":" + (blockX - x) + "," + (blockZ - z);
     }
 }

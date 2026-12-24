@@ -5,6 +5,7 @@ import java.util.Optional;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -39,10 +40,7 @@ public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> 
         final HarborLayout district = HarborLayout.district(level.getSeed(), chunkPos.x, chunkPos.z);
         shapeBed(level, x, z, district);
         if (district != null && district.intersects(x, z)) {
-            placeTemplate(context, chunkPos, district.template(), district.x(), district.z());
-        }
-        if (HarborLayout.port(chunkPos.x, chunkPos.z)) {
-            placeTemplate(context, chunkPos, "quay/c" + chunkPos.x + "_" + chunkPos.z, x, z);
+            placeTemplate(context, chunkPos, district);
         }
         if (!shouldStamp(chunkPos.x, chunkPos.z)) return true;
 
@@ -87,16 +85,23 @@ public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> 
         }
     }
 
+    public static String huntAddress(ServerLevel level, BlockPos pos) {
+        final HarborLayout site = HarborLayout.district(level.getSeed(), pos.getX() >> 4, pos.getZ() >> 4);
+        return site == null ? "" : site.address(pos.getX(), pos.getZ());
+    }
+
     private static boolean placeTemplate(FeaturePlaceContext<NoneFeatureConfiguration> context, ChunkPos chunk,
-                                         String name, int x, int z) {
+                                         HarborLayout site) {
         final WorldGenLevel level = context.level();
-        final ResourceLocation key = ResourceLocation.fromNamespaceAndPath("kubejs", "hunt/" + name);
+        final boolean landmark = site.radius() == 40;
+        final String path = (landmark ? "hunt/sites/" : "hunt/") + site.template();
+        final ResourceLocation key = ResourceLocation.fromNamespaceAndPath("kubejs", path);
         final Optional<StructureTemplate> template = level.getLevel().getStructureManager().get(key);
         if (template.isEmpty()) return false;
         final BoundingBox clip = new BoundingBox(chunk.getMinBlockX(), 60, chunk.getMinBlockZ(),
             chunk.getMaxBlockX(), 110, chunk.getMaxBlockZ());
         final StructurePlaceSettings settings = new StructurePlaceSettings().setBoundingBox(clip).setKnownShape(true).setIgnoreEntities(true);
-        final BlockPos pos = new BlockPos(x, name.startsWith("quay/") ? 60 : 63, z);
+        final BlockPos pos = new BlockPos(site.x() - site.radius(), landmark ? 60 : 63, site.z() - site.radius());
         return template.get().placeInWorld(level, pos, pos, settings, context.random(), Block.UPDATE_CLIENTS | 16);
     }
 

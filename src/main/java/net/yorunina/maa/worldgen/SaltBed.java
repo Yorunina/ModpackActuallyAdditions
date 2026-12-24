@@ -32,24 +32,14 @@ final class SaltBed {
         return sqrt((double) dx * dx + (double) dz * dz);
     }
 
-    private static double margin(long seed, int x, int z, HarborLayout site) {
-        double gap = 28;
-        if (x >= -68 && x <= 500 && z >= -148 && z <= 164) {
-            gap = min(outside(x, z, -32, -48, 463, 47), outside(x, z, 352, -112, 463, 127));
-            if (gap > 0 && gap < 32) {
-                double shore = noise(seed + 6, x / 21.0, z / 19.0);
-                gap -= 5.6 + 3.8 * shore + 1.8 * noise(seed + 7, x / 13.0, z / 16.0);
-            }
-        }
-        if (site != null) {
-            int dx = x - site.x() - 12, dz = z - site.z() - 12;
-            gap = min(gap, sqrt(dx * dx + dz * dz) - 18);
-        }
-        return max(0, gap);
+    private static double margin(int x, int z, HarborLayout site) {
+        if (site == null) return 28;
+        final int r = site.radius();
+        return outside(x, z, site.x() - r, site.z() - r, site.x() + r, site.z() + r);
     }
 
     static int surface(long seed, int x, int z, HarborLayout site) {
-        double gap = margin(seed, x, z, site);
+        double gap = margin(x, z, site);
         if (gap <= 1) return DATUM;
         double drift = noise(seed, x / 86.0, z / 86.0);
         double across = (z + x * 0.31 + drift * 18) / 46.0;
