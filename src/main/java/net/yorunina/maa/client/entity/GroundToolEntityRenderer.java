@@ -23,17 +23,20 @@ public class GroundToolEntityRenderer extends EntityRenderer<GroundToolEntity> {
     @Override
     public void render(GroundToolEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight) {
-        if (entity.getItemStack().isEmpty()) {
+        var stack = entity.getItemStack();
+        if (stack.isEmpty()) {
             return;
         }
 
         poseStack.pushPose();
-        poseStack.translate(0.0D, -0.15D, 0.0D);
+        poseStack.translate(0.0D, entity.getToolOffsetY(), 0.0D);
+        float scale = entity.getToolScale();
+        poseStack.scale(scale, scale, scale);
         poseStack.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
         poseStack.mulPose(Axis.XP.rotationDegrees(entity.getToolPitch()));
         poseStack.mulPose(Axis.ZP.rotationDegrees(entity.getToolRoll()));
         itemRenderer.renderStatic(
-                entity.getItemStack(),
+                stack,
                 ItemDisplayContext.FIXED,
                 packedLight,
                 OverlayTexture.NO_OVERLAY,

@@ -321,6 +321,15 @@ public class MAAUtils {
         return level.getEntities().get(uuid);
     }
 
+    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos, float yaw) {
+        return GroundToolEntity.spawn(level, stack, supportPos, yaw);
+    }
+
+    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos,
+                                             float yaw, float pitch, float roll) {
+        return GroundToolEntity.spawn(level, stack, supportPos, yaw, pitch, roll);
+    }
+
     /**
      * 在指定支撑方块上创建一个保存 Tetra 工具的地面实体。
      *
@@ -330,15 +339,13 @@ public class MAAUtils {
      * @param yaw 工具的水平旋转角度
      * @param pitch 工具绕 X 轴的倾角
      * @param roll 工具绕 Z 轴的翻转角
+     * @param scale 模型缩放倍数，必须大于零
+     * @param offsetY 模型中心相对支撑面偏移的格数，正值向上
      * @return 创建成功的实体；参数无效或支撑不稳时返回 null
      */
-    public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos, float yaw) {
-        return spawnGroundTool(level, stack, supportPos, yaw, 8.0F, 0.0F);
-    }
-
     public GroundToolEntity spawnGroundTool(ServerLevel level, ItemStack stack, BlockPos supportPos,
-                                             float yaw, float pitch, float roll) {
-        return GroundToolEntity.spawn(level, stack, supportPos, yaw, pitch, roll);
+                                             float yaw, float pitch, float roll, float scale, float offsetY) {
+        return GroundToolEntity.spawn(level, stack, supportPos, yaw, pitch, roll, scale, offsetY);
     }
 
     /**
@@ -353,12 +360,17 @@ public class MAAUtils {
      * 坐标会向下取整为方块坐标，方法不会修改传入的 ItemStack。
      */
     public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z, float yaw) {
-        return spawnGroundToolAt(level, stack, x, y, z, yaw, 8.0F, 0.0F);
+        return spawnGroundTool(level, stack, BlockPos.containing(x, y, z), yaw);
     }
 
     public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z,
                                                float yaw, float pitch, float roll) {
         return spawnGroundTool(level, stack, BlockPos.containing(x, y, z), yaw, pitch, roll);
+    }
+
+    public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z,
+                                               float yaw, float pitch, float roll, float scale, float offsetY) {
+        return spawnGroundTool(level, stack, BlockPos.containing(x, y, z), yaw, pitch, roll, scale, offsetY);
     }
 
     /**

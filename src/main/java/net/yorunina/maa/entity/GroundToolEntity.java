@@ -25,11 +25,20 @@ public class GroundToolEntity extends Entity {
     private static final String ITEM_TAG = "Item";
     private static final String PITCH_TAG = "ToolPitch";
     private static final String ROLL_TAG = "ToolRoll";
+    private static final String SCALE_TAG = "ToolScale";
+    private static final String OFFSET_Y_TAG = "ToolOffsetY";
+    private static final float DEFAULT_PITCH = 8.0F;
+    private static final float DEFAULT_SCALE = 0.6F;
+    private static final float DEFAULT_OFFSET_Y = 0.0F;
     private static final EntityDataAccessor<ItemStack> DATA_ITEM =
             SynchedEntityData.defineId(GroundToolEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Float> DATA_PITCH =
             SynchedEntityData.defineId(GroundToolEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_ROLL =
+            SynchedEntityData.defineId(GroundToolEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_SCALE =
+            SynchedEntityData.defineId(GroundToolEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_OFFSET_Y =
             SynchedEntityData.defineId(GroundToolEntity.class, EntityDataSerializers.FLOAT);
 
     public GroundToolEntity(EntityType<? extends GroundToolEntity> entityType, Level level) {
@@ -38,11 +47,45 @@ public class GroundToolEntity extends Entity {
     }
 
     public static GroundToolEntity spawn(ServerLevel level, ItemStack stack, BlockPos supportPos, float yaw) {
-        return spawn(level, stack, supportPos, yaw, 8.0F, 0.0F);
+        CompoundTag tag = stack.getTag();
+        if (tag == null) return spawn(level, stack, supportPos, yaw, DEFAULT_PITCH, 0.0F);
+
+        float offsetY;
+        int side = level.random.nextBoolean() ? 1 : -1;
+        if (tag.contains("sword/blade")) {
+            offsetY = switch (tag.getString("sword/blade")) {
+                case "sword/basic_blade", "sword/heavy_blade" -> 0.34F;
+                case "sword/short_blade" -> 0.21F;
+                default -> 0.26F;
+            };
+        } else if (tag.contains("double/head_left") || tag.contains("double/head_right")) {
+            String left = tag.getString("double/head_left");
+            String right = tag.getString("double/head_right");
+            if (left.isEmpty() || left.equals("double/butt_left")) side = -1;
+            if (right.isEmpty() || right.equals("double/butt_right")) side = 1;
+            String head = side > 0 ? left : right;
+            offsetY = head.startsWith("double/basic_pickaxe_") ? 0.18F : 0.24F;
+        } else if (tag.contains("single/head")) {
+            offsetY = tag.getString("single/head").equals("single/basic_shovel") ? 0.27F : 0.20F;
+        } else {
+            return spawn(level, stack, supportPos, yaw, DEFAULT_PITCH, 0.0F);
+        }
+
+        float pitch = level.random.nextFloat() * 22.0F - 11.0F;
+        float roll = 135.0F + side * (8.0F + level.random.nextFloat() * 16.0F);
+        return spawn(level, stack, supportPos, yaw, pitch, roll, DEFAULT_SCALE, offsetY);
     }
 
     public static GroundToolEntity spawn(ServerLevel level, ItemStack stack, BlockPos supportPos,
                                          float yaw, float pitch, float roll) {
+        return spawn(level, stack, supportPos, yaw, pitch, roll, DEFAULT_SCALE, DEFAULT_OFFSET_Y);
+    }
+
+    public static GroundToolEntity spawn(ServerLevel level, ItemStack stack, BlockPos supportPos,
+                                         float yaw, float pitch, float roll, float scale, float offsetY) {
+        if (!validScale(scale) || !Float.isFinite(offsetY)) {
+            return null;
+        }
         if (stack.isEmpty() || stack.getCount() != 1 || !(stack.getItem() instanceof IModularItem)) {
             return null;
         }
@@ -53,7 +96,9 @@ public class GroundToolEntity extends Entity {
         GroundToolEntity entity = new GroundToolEntity(MAAEntities.GROUND_TOOL.get(), level);
         entity.setPos(supportPos.getX() + 0.5D, supportPos.getY() + 1.0D, supportPos.getZ() + 0.5D);
         entity.setToolRotation(yaw, pitch, roll);
-        entity.setItemStack(stack.copy());
+        entity.setToolScale(scale);
+        entity.setToolOffsetY(offsetY);
+        entity.setItemStack(stack);
         if (!level.addFreshEntity(entity)) {
             return null;
         }
@@ -80,6 +125,26 @@ public class GroundToolEntity extends Entity {
         entityData.set(DATA_ROLL, roll);
     }
 
+    private static boolean validScale(float scale) {
+        return Float.isFinite(scale) && scale > 0.0F;
+    }
+
+    public float getToolScale() {
+        return entityData.get(DATA_SCALE);
+    }
+
+    public void setToolScale(float scale) {
+        if (validScale(scale)) entityData.set(DATA_SCALE, scale);
+    }
+
+    public float getToolOffsetY() {
+        return entityData.get(DATA_OFFSET_Y);
+    }
+
+    public void setToolOffsetY(float offsetY) {
+        if (Float.isFinite(offsetY)) entityData.set(DATA_OFFSET_Y, offsetY);
+    }
+
     private void setItemStack(ItemStack stack) {
         entityData.set(DATA_ITEM, stack.copy());
     }
@@ -87,8 +152,10 @@ public class GroundToolEntity extends Entity {
     @Override
     protected void defineSynchedData() {
         entityData.define(DATA_ITEM, ItemStack.EMPTY);
-        entityData.define(DATA_PITCH, 8.0F);
+        entityData.define(DATA_PITCH, DEFAULT_PITCH);
         entityData.define(DATA_ROLL, 0.0F);
+        entityData.define(DATA_SCALE, DEFAULT_SCALE);
+        entityData.define(DATA_OFFSET_Y, DEFAULT_OFFSET_Y);
     }
 
     @Override
@@ -97,8 +164,12 @@ public class GroundToolEntity extends Entity {
                 ? ItemStack.of(tag.getCompound(ITEM_TAG))
                 : ItemStack.EMPTY);
         setToolRotation(getYRot(),
-                tag.contains(PITCH_TAG, CompoundTag.TAG_FLOAT) ? tag.getFloat(PITCH_TAG) : 8.0F,
-                tag.contains(ROLL_TAG, CompoundTag.TAG_FLOAT) ? tag.getFloat(ROLL_TAG) : 0.0F);
+                tag.contains(PITCH_TAG, CompoundTag.TAG_FLOAT) ? tag.getFloat(PITCH_TAG) : DEFAULT_PITCH,
+                tag.getFloat(ROLL_TAG));
+        float scale = tag.getFloat(SCALE_TAG);
+        float offsetY = tag.getFloat(OFFSET_Y_TAG);
+        setToolScale(validScale(scale) ? scale : DEFAULT_SCALE);
+        setToolOffsetY(Float.isFinite(offsetY) ? offsetY : DEFAULT_OFFSET_Y);
     }
 
     @Override
@@ -109,6 +180,8 @@ public class GroundToolEntity extends Entity {
         }
         tag.putFloat(PITCH_TAG, getToolPitch());
         tag.putFloat(ROLL_TAG, getToolRoll());
+        tag.putFloat(SCALE_TAG, getToolScale());
+        tag.putFloat(OFFSET_Y_TAG, getToolOffsetY());
     }
 
     @Override
@@ -150,7 +223,9 @@ public class GroundToolEntity extends Entity {
         }
 
         ItemStack returned = stack.copy();
-        if (!player.addItem(returned) && !returned.isEmpty()) {
+        if (player.getMainHandItem().isEmpty()) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, returned);
+        } else if (!player.addItem(returned) && !returned.isEmpty()) {
             player.drop(returned, false);
         }
         setItemStack(ItemStack.EMPTY);
