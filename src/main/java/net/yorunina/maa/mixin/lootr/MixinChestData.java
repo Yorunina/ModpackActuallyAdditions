@@ -9,8 +9,11 @@ import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.yorunina.maa.compat.lootr.LootrContainerRows;
 import net.yorunina.maa.compat.lootr.MAALootrChestData;
+import net.yorunina.maa.compat.lootr.MAALootrInventory;
+import net.yorunina.maa.compat.lootr.WreckLoot;
 import noobanidus.mods.lootr.api.LootFiller;
 import noobanidus.mods.lootr.data.ChestData;
+import noobanidus.mods.lootr.data.SpecialChestInventory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -84,7 +87,31 @@ public abstract class MixinChestData implements MAALootrChestData {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/core/NonNullList;withSize(ILjava/lang/Object;)Lnet/minecraft/core/NonNullList;", remap = true)
     )
     private NonNullList<ItemStack> maa$allocateRandomizable(int size, Object empty, ServerPlayer player, LootFiller filler, RandomizableContainerBlockEntity tile) {
+        if (!this.custom && !WreckLoot.body(player, tile).isEmpty()) {
+            return NonNullList.withSize(LootrContainerRows.slotsFor(LootrContainerRows.rowsFromAttribute(player)), ItemStack.EMPTY);
+        }
         return maa$allocateForPlayer(player, size);
+    }
+
+    @Inject(method = "getInventory(Lnet/minecraft/server/level/ServerPlayer;)Lnoobanidus/mods/lootr/data/SpecialChestInventory;",
+            at = @At("RETURN"), cancellable = true)
+    private void maa$matchWreckBody(ServerPlayer player, CallbackInfoReturnable<SpecialChestInventory> cir) {
+        if (this.custom || !(cir.getReturnValue() instanceof MAALootrInventory inventory) || !WreckLoot.inHarbor(player.level())) return;
+        ChestData data = (ChestData) (Object) this;
+        if (data.getDimension() != player.level().dimension() || !player.level().hasChunkAt(data.getPos())) return;
+        String body = WreckLoot.body(player, player.level().getBlockEntity(data.getPos()));
+        if (!body.isEmpty() && !body.equals(inventory.maa$wreckBody())) cir.setReturnValue(null);
+    }
+
+    @Inject(method = "createInventory(Lnet/minecraft/server/level/ServerPlayer;Lnoobanidus/mods/lootr/api/LootFiller;Lnet/minecraft/world/level/block/entity/RandomizableContainerBlockEntity;)Lnoobanidus/mods/lootr/data/SpecialChestInventory;",
+            at = @At("RETURN"))
+    private void maa$bindWreckBody(ServerPlayer player, LootFiller filler, RandomizableContainerBlockEntity tile, CallbackInfoReturnable<SpecialChestInventory> cir) {
+        if (this.custom || !(cir.getReturnValue() instanceof MAALootrInventory inventory)) return;
+        String body = WreckLoot.body(player, tile);
+        if (!body.isEmpty()) {
+            inventory.maa$setWreckBody(body);
+            this.maa$playerRows.remove(player.getUUID());
+        }
     }
 
     @Redirect(

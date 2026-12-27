@@ -27,6 +27,9 @@ public abstract class MixinSpecialChestInventory implements MAALootrInventory {
     @Unique
     private int maa$rows;
 
+    @Unique
+    private String maa$wreckBody = "";
+
     @Shadow
     private NonNullList<ItemStack> contents;
 
@@ -41,6 +44,16 @@ public abstract class MixinSpecialChestInventory implements MAALootrInventory {
     public abstract void setMenuBuilder(MenuBuilder builder);
 
     @Override
+    public String maa$wreckBody() {
+        return this.maa$wreckBody;
+    }
+
+    @Override
+    public void maa$setWreckBody(String body) {
+        this.maa$wreckBody = body;
+    }
+
+    @Override
     public boolean maa$shouldUseCustomMenu() {
         if (this.menuBuilder != null && !(this.menuBuilder instanceof MAALootrMenuBuilder)) {
             return false;
@@ -51,7 +64,7 @@ public abstract class MixinSpecialChestInventory implements MAALootrInventory {
     @Override
     public int maa$prepareOpen(Player player) {
         int rows = maa$resolveRows();
-        if (this.newChestData instanceof MAALootrChestData data) {
+        if (this.maa$wreckBody.isEmpty() && this.newChestData instanceof MAALootrChestData data) {
             rows = data.maa$rememberPlayerRows(player.getUUID(), rows);
         }
         maa$finishInit(rows);
@@ -92,6 +105,7 @@ public abstract class MixinSpecialChestInventory implements MAALootrInventory {
             at = @At("RETURN")
     )
     private void maa$afterLoaded(ChestData chestData, CompoundTag items, String name, CallbackInfo ci) {
+        this.maa$wreckBody = items.getString("maaWreckBody");
         maa$finishInit(maa$resolveRows());
     }
 
@@ -107,6 +121,7 @@ public abstract class MixinSpecialChestInventory implements MAALootrInventory {
     private void maa$writeRows(CallbackInfoReturnable<CompoundTag> cir) {
         if (cir.getReturnValue() != null) {
             cir.getReturnValue().putInt(LootrContainerRows.ROWS_KEY, maa$resolveRows());
+            if (!this.maa$wreckBody.isEmpty()) cir.getReturnValue().putString("maaWreckBody", this.maa$wreckBody);
         }
     }
 }

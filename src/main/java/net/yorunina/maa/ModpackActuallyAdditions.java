@@ -12,6 +12,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.ModList;
 import net.yorunina.maa.compat.leaderboards.LeaderboardsCompat;
+import net.yorunina.maa.compat.lootr.WreckLoot;
 import net.yorunina.maa.items.RegistryItems;
 import net.yorunina.maa.networks.MAAQuestNetHandler;
 import net.yorunina.maa.registry.MAAAttributes;
@@ -46,6 +47,9 @@ public class ModpackActuallyAdditions {
         }
         if (ModList.get().isLoaded("ftbultimine")) {
             net.yorunina.maa.compat.ftbultimine.FTBUltimineCompat.init();
+        }
+        if (ModList.get().isLoaded("lootr")) {
+            MinecraftForge.EVENT_BUS.addListener(WreckLoot::onWatch);
         }
         RegistryItems.register(modEventBus);
         MAAAttributes.ATTRIBUTES.register(modEventBus);
