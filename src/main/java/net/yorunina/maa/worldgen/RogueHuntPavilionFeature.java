@@ -24,6 +24,7 @@ import com.ultramega.playershells.PlayerShellsAPI;
 
 public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> {
     private static final int PAVILION_Y = 64;
+    private static final ResourceLocation HARBOR = ResourceLocation.fromNamespaceAndPath("kubejs", "rogue_hunt");
     private static final ResourceLocation SHELL_FORGE_ID = ResourceLocation.fromNamespaceAndPath("playershells", "shell_forge");
     private static final int[][] CORNERS = {{-2, -2}, {-2, 2}, {2, -2}, {2, 2}};
 
@@ -35,7 +36,7 @@ public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> 
     public boolean place(final FeaturePlaceContext<NoneFeatureConfiguration> context) {
         final ChunkPos chunkPos = new ChunkPos(context.origin());
         final WorldGenLevel level = context.level();
-        if (!level.getLevel().dimension().location().toString().equals("kubejs:rogue_hunt")) return false;
+        if (!HARBOR.equals(level.getLevel().dimension().location())) return false;
         int x = chunkPos.getMinBlockX(), z = chunkPos.getMinBlockZ();
         final HarborLayout district = HarborLayout.district(level.getSeed(), chunkPos.x, chunkPos.z);
         shapeBed(level, x, z, district);
@@ -85,8 +86,18 @@ public class RogueHuntPavilionFeature extends Feature<NoneFeatureConfiguration> 
         }
     }
 
+    private static HarborLayout huntSiteAt(ServerLevel level, BlockPos pos) {
+        return HarborLayout.district(level.getSeed(), pos.getX() >> 4, pos.getZ() >> 4);
+    }
+
+    public static String huntSiteWithin(ServerLevel level, BlockPos pos, int radius) {
+        if (!HARBOR.equals(level.dimension().location())) return "";
+        final HarborLayout site = huntSiteAt(level, pos);
+        return site == null ? "" : site.typeWithin(pos.getX(), pos.getZ(), radius);
+    }
+
     public static String huntAddress(ServerLevel level, BlockPos pos) {
-        final HarborLayout site = HarborLayout.district(level.getSeed(), pos.getX() >> 4, pos.getZ() >> 4);
+        final HarborLayout site = huntSiteAt(level, pos);
         return site == null ? "" : site.address(pos.getX(), pos.getZ());
     }
 

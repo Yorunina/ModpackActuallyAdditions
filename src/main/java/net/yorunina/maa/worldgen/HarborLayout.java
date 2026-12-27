@@ -51,6 +51,12 @@ record HarborLayout(String template, int x, int z, int radius) {
         return left + 15 >= x - radius && left <= x + radius && north + 15 >= z - radius && north <= z + radius;
     }
 
+    String typeWithin(int blockX, int blockZ, int range) {
+        final long dx = blockX - x, dz = blockZ - z;
+        if (range < 0 || dx * dx + dz * dz > (long) range * range) return "";
+        return template.endsWith("_b") ? template.substring(0, template.length() - 2) : template;
+    }
+
     String address(int blockX, int blockZ) {
         return template + ":" + (blockX - x) + "," + (blockZ - z);
     }
