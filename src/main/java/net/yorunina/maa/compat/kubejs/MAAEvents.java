@@ -3,10 +3,16 @@ package net.yorunina.maa.compat.kubejs;
 import dev.latvian.mods.kubejs.event.EventGroup;
 import dev.latvian.mods.kubejs.event.EventHandler;
 import dev.latvian.mods.kubejs.event.Extra;
+import dev.latvian.mods.kubejs.typings.desc.TypeDescJS;
 import net.yorunina.maa.compat.kubejs.events.*;
 
 public class MAAEvents {
     public static EventGroup MAA_GROUP = EventGroup.of("MAAEvents");
+    public static final EventHandler ENTITY_TICK = MAA_GROUP
+            .server("entityTick", () -> EntityTickEventJS.class)
+            .extra(new Extra().required().transformer(EntityTickEventJS::schedule)
+                    .describeType(ctx -> TypeDescJS.NUMBER.or(TypeDescJS.object()
+                            .add("interval", TypeDescJS.NUMBER).add("nbt", ctx.javaType(NBTFilter.class)))));
     public static EventHandler ITEM_COOLDOWN_STARTED = MAA_GROUP
             .server("itemCooldownStarted", () -> ItemCooldownStartedEventJS.class);
     public static EventHandler TEXT_INPUT_TASK_SUBMIT = MAA_GROUP

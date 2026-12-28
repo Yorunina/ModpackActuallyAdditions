@@ -24,6 +24,7 @@ import net.yorunina.maa.client.MAAHud;
 import net.yorunina.maa.client.RenderHelper;
 import net.yorunina.maa.client.MAAClientEffects;
 import net.yorunina.maa.client.vfx.PunchVFXManager;
+import net.yorunina.maa.compat.kubejs.events.EntityTickEventJS;
 import net.yorunina.maa.compat.leaderboards.ServerAchieveStatTask;
 import net.yorunina.maa.registry.MAAStats;
 import net.yorunina.maa.utils.CompactMachineUtil;
@@ -41,6 +42,12 @@ public class Plugin extends KubeJSPlugin {
 
     @Override
     public void registerBindings(BindingsEvent event) {
+        if (event.getType().isServer()) {
+            EntityTickEventJS.resetSchedules();
+        }
+        event.add("NBTFilter", NBTFilter.class);
+        event.add("MAAPos", MAAPos.class);
+        event.add("EntityQuery", EntityQuery.class);
         event.add("MAAUtils", MAAUtils.INSTANCE);
         event.add("MAADamageSources", MAADamageSources.INSTANCE);
         event.add("FluidAndItemCraftResult", FluidAndItemCraftResult.class);
