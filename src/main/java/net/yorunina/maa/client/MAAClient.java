@@ -11,6 +11,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.yorunina.maa.ModpackActuallyAdditions;
+import net.yorunina.maa.client.darkgui.DarkGuiManager;
 import net.yorunina.maa.client.screens.MAALootrChestScreen;
 import net.yorunina.maa.client.shader.MAAShaders;
 import net.yorunina.maa.client.world.VoidArenaDimensionEffects;
@@ -32,6 +33,7 @@ public class MAAClient {
         event.enqueueWork(() -> {
             MenuScreens.register(MAAMenus.LOOTR_CHEST.get(), MAALootrChestScreen::new);
             EntityRenderers.register(MAAEntities.GROUND_TOOL.get(), GroundToolEntityRenderer::new);
+            DarkGuiManager.INSTANCE.reloadFromDisk();
         });
     }
 
@@ -43,5 +45,6 @@ public class MAAClient {
     @SubscribeEvent
     public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new MAAShaders());
+        event.registerReloadListener(DarkGuiManager.INSTANCE);
     }
 }

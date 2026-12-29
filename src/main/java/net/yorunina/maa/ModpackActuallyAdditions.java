@@ -5,12 +5,15 @@ import net.minecraft.stats.Stats;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.fml.ModList;
+import net.yorunina.maa.client.darkgui.DarkGuiConfig;
 import net.yorunina.maa.compat.leaderboards.LeaderboardsCompat;
 import net.yorunina.maa.compat.lootr.WreckLoot;
 import net.yorunina.maa.items.RegistryItems;
@@ -40,7 +43,10 @@ public class ModpackActuallyAdditions {
         MAAGameRules.init();
         IEventBus modEventBus = context.getModEventBus();
         modEventBus.addListener(this::commonInit);
-        if (FMLEnvironment.dist == Dist.CLIENT) modEventBus.addListener(this::clientInit);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            modEventBus.addListener(this::clientInit);
+            ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, DarkGuiConfig.SPEC);
+        }
         AARewardTypes.init();
         if (ModList.get().isLoaded("leaderboards") && ModList.get().isLoaded("ftbquests")) {
             LeaderboardsCompat.init();

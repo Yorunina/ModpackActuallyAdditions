@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "net.yorunina.maa.mixin",
+  "plugin": "net.yorunina.maa.mixin.darkgui.DarkGuiMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "maa.refmap.json",
   "mixins": [
@@ -120,7 +121,15 @@
     "MixinMinecraft",
     "MixinClientEntity",
     "MixinPlanarSightRendering",
-    "MixinSpellbooksClientEvents"
+    "MixinSpellbooksClientEvents",
+    "darkgui.MixinGuiGraphicsDarkGui",
+    "darkgui.jei.MixinJeiIconButton",
+    "darkgui.jei.MixinJeiIngredientGrid",
+    "darkgui.jei.MixinJeiPageNavigation",
+    "darkgui.jei.MixinJeiRecipeSlot",
+    "darkgui.jei.MixinJeiRecipeTab",
+    "darkgui.jei.MixinJeiRecipesGui",
+    "darkgui.jei.MixinJeiSearchField"
   ],
   "injectors": {
     "defaultRequire": 1
