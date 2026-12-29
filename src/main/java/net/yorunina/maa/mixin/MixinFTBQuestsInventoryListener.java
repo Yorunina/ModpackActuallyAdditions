@@ -8,6 +8,7 @@ import dev.ftb.mods.ftbquests.util.FTBQuestsInventoryListener;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.yorunina.maa.quest.QuestChapters;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -39,9 +40,10 @@ public abstract class MixinFTBQuestsInventoryListener {
         TeamData data = file.getOrCreateTeamData(player);
         if (data != null && !data.isLocked()) {
             file.withPlayerContext(player, () -> {
+                var access = QuestChapters.access(player);
                 buildInventorySummary(player);
                 for (Task task : tasksToCheck) {
-                    if (task.id != sourceTask && data.canStartTasks(task.getQuest())) {
+                    if (task.id != sourceTask && QuestChapters.allows(access, task) && data.canStartTasks(task.getQuest())) {
                         task.submitTask(data, player, craftedItem);
                     }
                 }

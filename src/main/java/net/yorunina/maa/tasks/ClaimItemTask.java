@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
+import net.yorunina.maa.quest.QuestChapters;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -123,6 +124,7 @@ public class ClaimItemTask extends Task {
 
     @Override
     public void submitTask(TeamData teamData, ServerPlayer player, ItemStack craftedItem) {
+        if (!QuestChapters.allows(QuestChapters.access(player), this)) return;
         if (this.checkTaskSequence(teamData) && !teamData.isCompleted(this)) {
             player.addItem(this.itemStack.copy());
             teamData.addProgress(this, 1L);

@@ -12,5 +12,6 @@ public interface MAAQuestNetHandler {
     MessageType SYNC_SELECTOR_ENTRY = NET.registerC2S("sync_selector_entry", SyncSelectorEntryMessage::new);
     MessageType REQUEST_REGISTRY_ENTRIES = NET.registerC2S("request_registry_entries", RequestRegistryEntriesMessage::new);
     MessageType SYNC_REGISTRY_ENTRIES = NET.registerS2C("sync_registry_entries", SyncRegistryEntriesMessage::new);
+    MessageType SYNC_CHAPTER_ACCESS = NET.registerS2C("sync_chapter_access", SyncChapterAccessMessage::new);
     static void init() {}
 }
