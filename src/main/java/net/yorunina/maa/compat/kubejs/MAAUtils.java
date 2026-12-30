@@ -1,6 +1,7 @@
 package net.yorunina.maa.compat.kubejs;
 
 
+import brightspark.asynclocator.AsyncLocator;
 import com.github.L_Ender.cataclysm.capabilities.TidalTentacleCapability;
 import com.github.L_Ender.cataclysm.entity.projectile.Tidal_Tentacle_Entity;
 import com.github.L_Ender.cataclysm.entity.util.TidalTentacleUtil;
@@ -21,6 +22,7 @@ import net.mehvahdjukaar.dummmmmmy.network.NetworkHandler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -46,7 +48,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.*;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.yorunina.maa.entity.GroundToolEntity;
@@ -60,6 +64,8 @@ import net.yorunina.maa.utils.BiomeSearcher;
 import net.yorunina.maa.utils.VeinSearcher;
 
 import java.util.*;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 
@@ -166,6 +172,59 @@ public class MAAUtils {
 
     public Optional<HolderSet<Structure>> getStructureHolderSet(MinecraftServer server, ResourceLocation structureId) {
         return server.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolder(ResourceKey.create(Registries.STRUCTURE, structureId)).map(HolderSet::direct);
+    }
+
+    /** For a single, guaranteed structure per random-spread region, not mixed or sparse sets.
+     *  Call on the server thread; the callback receives null on a miss or timeout. */
+    public void locateNearestRandomSpread(ServerLevel level, ResourceLocation id, Vec3 origin, Consumer<BlockPos> callback) {
+        var structures = getStructureHolderSet(level.getServer(), id).orElse(null);
+        if (structures == null || !level.structureManager().shouldGenerateStructures()) {
+            callback.accept(null);
+            return;
+        }
+        var state = level.getChunkSource().getGeneratorState();
+        var placements = state.getPlacementsForStructure(structures.get(0));
+        if (placements.size() != 1 || !(placements.get(0) instanceof RandomSpreadStructurePlacement spread)) {
+            callback.accept(null);
+            return;
+        }
+        BlockPos nearest = nearestSpreadCandidate(spread, state.getLevelSeed(), origin);
+        try {
+            // Validate just this region. A wider vanilla search can prefer a more distant entrance.
+            AsyncLocator.locate(level, structures, nearest, 0, false).completableFuture()
+                    .completeOnTimeout(null, 30, TimeUnit.SECONDS)
+                    .whenCompleteAsync((result, error) -> callback.accept(result == null ? null : result.getFirst()), level.getServer());
+        } catch (RejectedExecutionException unavailable) {
+            callback.accept(null);
+        }
+    }
+
+    private static BlockPos nearestSpreadCandidate(RandomSpreadStructurePlacement spread, long seed, Vec3 origin) {
+        int x = SectionPos.blockToSectionCoord(origin.x);
+        int z = SectionPos.blockToSectionCoord(origin.z);
+        int step = spread.spacing();
+        double best = Double.POSITIVE_INFINITY;
+        BlockPos nearest = null;
+        for (int i = -2; i <= 2; i++) {
+            for (int j = -2; j <= 2; j++) {
+                var chunk = spread.getPotentialStructureChunk(seed, x + i * step, z + j * step);
+                BlockPos pos = spread.getLocatePos(chunk);
+                double dx = pos.getX() + 0.5 - origin.x;
+                double dz = pos.getZ() + 0.5 - origin.z;
+                double distance = dx * dx + dz * dz;
+                if (distance < best) {
+                    nearest = pos;
+                    best = distance;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    public BlockPos worldgenSurface(ServerLevel level, BlockPos pos) {
+        var source = level.getChunkSource();
+        return pos.atY(source.getGenerator().getBaseHeight(pos.getX(), pos.getZ(), Heightmap.Types.WORLD_SURFACE_WG,
+                level, source.randomState()));
     }
 
     public void setChapterCompleted(TeamData teamData, Quest quest) {
