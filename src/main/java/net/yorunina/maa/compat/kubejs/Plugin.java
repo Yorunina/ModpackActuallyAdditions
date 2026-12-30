@@ -17,10 +17,6 @@ import net.mehvahdjukaar.amendments.common.recipe.FluidAndItemCraftResult;
 import net.minecraft.stats.StatFormatter;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.loading.FMLEnvironment;
-import net.yorunina.maa.client.MAAHud;
 import net.yorunina.maa.client.RenderHelper;
 import net.yorunina.maa.client.MAAClientEffects;
 import net.yorunina.maa.client.vfx.PunchVFXManager;
@@ -48,6 +44,8 @@ public class Plugin extends KubeJSPlugin {
         event.add("NBTFilter", NBTFilter.class);
         event.add("MAAPos", MAAPos.class);
         event.add("EntityQuery", EntityQuery.class);
+        event.add("BlockQuery", BlockQuery.class);
+        event.add("BlockFilter", BlockFilter.class);
         event.add("MAAUtils", MAAUtils.INSTANCE);
         event.add("MAADamageSources", MAADamageSources.INSTANCE);
         event.add("FluidAndItemCraftResult", FluidAndItemCraftResult.class);
@@ -68,9 +66,6 @@ public class Plugin extends KubeJSPlugin {
         event.add("StatFormatters", StatFormatters.class);
         event.add("ServerAchieveStatTask", ServerAchieveStatTask.class);
         if (event.getType().isClient()) {
-            if (FMLEnvironment.dist == Dist.CLIENT && ModList.get().isLoaded("ldlib2")) {
-                MAAHud.bind(event);
-            }
             event.add("MAAClientEffects", MAAClientEffects.class);
             event.add("RenderHelper", RenderHelper.INSTANCE);
             event.add("ShockwaveStyle", PunchVFXManager.ShockwaveStyle.class);
