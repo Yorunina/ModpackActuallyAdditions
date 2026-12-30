@@ -20,6 +20,7 @@ import net.mehvahdjukaar.dummmmmmy.common.CritRecord;
 import net.mehvahdjukaar.dummmmmmy.network.ClientBoundDamageNumberMessage;
 import net.mehvahdjukaar.dummmmmmy.network.NetworkHandler;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.SectionPos;
@@ -31,12 +32,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -431,6 +435,47 @@ public class MAAUtils {
      */
     public GroundToolEntity spawnGroundToolAt(ServerLevel level, ItemStack stack, double x, double y, double z) {
         return spawnGroundToolAt(level, stack, x, y, z, 0.0F);
+    }
+
+    public void updateAttributeModifier(AttributeInstance attribute, UUID id, String name, double amount, AttributeModifier.Operation operation) {
+        AttributeModifier current = attribute.getModifier(id);
+        if (current != null) {
+            if (current.getAmount() == amount && current.getOperation() == operation && current.getName().equals(name)) return;
+            attribute.removeModifier(id);
+        }
+        attribute.addPermanentModifier(new AttributeModifier(id, name, amount, operation));
+    }
+
+    /** 按实体当前碰撞箱检查落点，只探测已加载区块。需要支撑时再向下试探 0.05 格。 */
+    public boolean canTeleportTo(Entity entity, double x, double y, double z, boolean requireSupport) {
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return false;
+        Level level = entity.level();
+        AABB box = entity.getBoundingBox().move(x - entity.getX(), y - entity.getY(), z - entity.getZ());
+        if (box.minY - 0.05 < level.getMinBuildHeight() || box.maxY + 0.05 > level.getMaxBuildHeight()) return false;
+        var border = level.getWorldBorder();
+        if (box.minX < border.getMinX() || box.maxX > border.getMaxX()
+                || box.minZ < border.getMinZ() || box.maxZ > border.getMaxZ()) return false;
+        if (!level.hasChunksAt(Mth.floor(box.minX), Mth.floor(box.minZ),
+                Mth.floor(box.maxX - 0.00001), Mth.floor(box.maxZ - 0.00001))) return false;
+        return level.noCollision(entity, box) && (!requireSupport || !level.noCollision(entity, box.move(0, -0.05, 0)));
+    }
+
+    /** 先试原高度，再依次试本格和下方一格的碰撞顶面（如半砖）。无支撑落点时返回 null。 */
+    public Vec3 findSupportedLanding(Entity entity, double x, double y, double z) {
+        if (canTeleportTo(entity, x, y, z, true)) return new Vec3(x, y, z);
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return null;
+        Level level = entity.level();
+        BlockPos base = BlockPos.containing(x, y, z);
+        if (!level.hasChunkAt(base)) return null;
+        for (int offset = 0; offset <= 1; offset++) {
+            BlockPos pos = base.below(offset);
+            if (level.isOutsideBuildHeight(pos)) continue;
+            var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (shape.isEmpty()) continue;
+            double top = pos.getY() + shape.max(Direction.Axis.Y);
+            if (canTeleportTo(entity, x, top, z, true)) return new Vec3(x, top, z);
+        }
+        return null;
     }
 
     /**

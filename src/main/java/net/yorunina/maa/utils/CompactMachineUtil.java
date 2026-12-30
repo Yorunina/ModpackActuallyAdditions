@@ -45,6 +45,7 @@ import net.yorunina.maa.mixin.accessor.ItemTunnelInstanceAccessor;
 
 import java.util.*;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public class CompactMachineUtil {
     public static Optional<ChunkPos> getRoomFromItem(ItemStack stack) {
@@ -134,6 +135,20 @@ public class CompactMachineUtil {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    // 仅在没有物品接口时返回 false；有接口但拒提时仍应按零结算。
+    public static boolean extractMatchingItems(MinecraftServer server, ChunkPos room, Direction side,
+                                               Predicate<ItemStack> filter, Consumer<ItemStack> onExtract) {
+        IItemHandler handler = getItemHandler(server, room, side).resolve().orElse(null);
+        if (handler == null) return false;
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack stack = handler.getStackInSlot(slot);
+            if (stack.isEmpty() || !filter.test(stack)) continue;
+            ItemStack extracted = handler.extractItem(slot, stack.getCount(), false);
+            if (!extracted.isEmpty()) onExtract.accept(extracted);
+        }
+        return true;
     }
 
     public static List<ItemStack> extractItemFromAllSlots(MinecraftServer server, ChunkPos room, Direction side, int amount, boolean simulate) {
