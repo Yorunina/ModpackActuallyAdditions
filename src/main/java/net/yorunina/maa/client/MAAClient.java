@@ -11,7 +11,6 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.yorunina.maa.ModpackActuallyAdditions;
 import net.yorunina.maa.client.darkgui.DarkGuiManager;
 import net.yorunina.maa.client.screens.MAALootrChestScreen;
-import net.yorunina.maa.client.shader.MAAShaders;
 import net.yorunina.maa.client.world.VoidArenaDimensionEffects;
 import net.yorunina.maa.registry.MAAMenus;
 import net.yorunina.maa.registry.MAAEntities;
@@ -35,7 +34,6 @@ public class MAAClient {
 
     @SubscribeEvent
     public static void onRegisterClientReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(new MAAShaders());
         event.registerReloadListener(DarkGuiManager.INSTANCE);
     }
 }

@@ -58,7 +58,6 @@ import net.yorunina.maa.tasks.KubeTask;
 import net.yorunina.maa.tasks.TasksRegistry;
 import net.yorunina.maa.utils.BiomeSearcher;
 import net.yorunina.maa.utils.VeinSearcher;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.*;
 import java.util.function.Consumer;
@@ -68,7 +67,6 @@ public class MAAUtils {
     public static final MAAUtils INSTANCE = new MAAUtils();
     public boolean eternalWinterEnabled = false;
     public float globalTemperature = -10;
-    public boolean noFireRender = false;
 
     public static final BiomeSearcher BIOME_SEARCHER = new BiomeSearcher();
     public static final VeinSearcher VEIN_SEARCHER = new VeinSearcher();
@@ -79,7 +77,6 @@ public class MAAUtils {
     public void resetInstance() {
         eternalWinterEnabled = false;
         globalTemperature = -10;
-        noFireRender = false;
     }
 
     public void resetPlayerTaskProgress(Player player) {
@@ -110,9 +107,6 @@ public class MAAUtils {
         TasksRegistry.getInstance().onKubeTaskFinish(taskIds, player, consumer);
     }
 
-    public void setNoFireRender(boolean value) {
-        this.noFireRender = value;
-    }
 
 
     public void setGlobalTemperature(float temperature) {
@@ -425,22 +419,8 @@ public class MAAUtils {
         return pos;
     }
 
-    private static final Set<ResourceLocation> SHADER_ENTITIES = new HashSet<>();
     private static final int ARENA_CHUNK_RADIUS = 2;
     private static final int SAFE_SPAWN_VERTICAL_RANGE = 8;
-
-    public void registerShaderEntity(String entityTypeId, String shaderName) {
-        SHADER_ENTITIES.add(new ResourceLocation(entityTypeId));
-    }
-
-    public static boolean hasShaderEntities() {
-        return !SHADER_ENTITIES.isEmpty();
-    }
-
-    public static boolean isShaderEntity(Entity entity) {
-        ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        return id != null && SHADER_ENTITIES.contains(id);
-    }
 
     /**
      * 给实体设置描边颜色。

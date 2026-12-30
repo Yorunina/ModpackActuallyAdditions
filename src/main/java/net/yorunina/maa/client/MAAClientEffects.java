@@ -4,7 +4,6 @@ import io.redspace.ironsspellbooks.effect.PlanarSightEffect;
 import io.redspace.ironsspellbooks.registries.MobEffectRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.material.FogType;
@@ -26,10 +25,6 @@ public final class MAAClientEffects {
     private static boolean active;
 
     private MAAClientEffects() {
-    }
-
-    public static void updateBlockHighlights(CompoundTag data) {
-        BlockHighlights.update(data);
     }
 
     public static void setPlanarSightCondition(Predicate<Player> condition) {
