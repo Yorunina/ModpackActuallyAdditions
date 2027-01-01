@@ -17,7 +17,11 @@ public final class WreckLoot {
     private static final Set<ResourceLocation> HUNT_CHESTS = Set.of(
             ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_wreck"),
             ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_kiln"),
-            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_shelter"));
+            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_shelter"),
+            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_theatre"),
+            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_cargo"),
+            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_brood"),
+            ResourceLocation.fromNamespaceAndPath("kubejs", "chests/hunt_last_stand"));
 
     private WreckLoot() {
     }
