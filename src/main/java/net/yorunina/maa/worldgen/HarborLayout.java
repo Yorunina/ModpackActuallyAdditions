@@ -8,7 +8,7 @@ record HarborLayout(String template, int x, int z, int radius) {
     private static final String[][] DISTRICTS = {
         {"guild", "arsenal", "feast", "clinic", "guild", "arsenal"},
         {"lab", "dynamo", "rose", "nursery", "clinic", "guild", "feast", "lab", "arsenal"},
-        {"factory", "nursery", "dynamo", "rose", "lab", "guild", "clinic", "arsenal", "feast", "factory"},
+        {"factory", "nursery", "dynamo", "rose", "lab", "guild", "clinic", "arsenal", "feast", "factory", "reconstruction"},
         {"dock", "factory", "nursery", "dynamo", "rose", "lab", "guild", "clinic", "feast", "dock", "arsenal"}
     };
     private static final HarborLayout LANDING = new HarborLayout("landing", 0, 0, 40);
